@@ -1,6 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
+import { getShuffleCompetition } from "../../shuffle-competition";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,12 +44,6 @@ const CACHE_SECONDS = 180;
 // Also allows recovery from a failed refresh.
 const RETRY_SECONDS = 180;
 
-function getCompetition() {
-  const start = new Date("2026-11-19T00:00:00Z");
-  const end = new Date("2026-12-20T00:00:00-08:00");
-
-  return { start, end };
-}
 
 export async function GET() {
   const databaseUrl = process.env.SHUFFLE_DB_DATABASE_URL;
@@ -62,8 +57,33 @@ export async function GET() {
   }
 
   const sql = neon(databaseUrl);
-  const { start, end } = getCompetition();
 
+let competition: ReturnType<typeof getShuffleCompetition>;
+
+try {
+  const completed = await sql`
+    SELECT competition_end
+    FROM shuffle_leaderboard_history
+    WHERE competition_end <= NOW()
+    ORDER BY competition_end DESC
+    LIMIT 1
+  `;
+
+  const latestEnd = completed[0]?.competition_end;
+
+  competition = getShuffleCompetition(
+    latestEnd ? new Date(latestEnd).toISOString() : null
+  );
+} catch (error) {
+  console.error("Shuffle competition error:", error);
+
+  return NextResponse.json(
+    { error: "Unable to determine Shuffle competition" },
+    { status: 500 }
+  );
+}
+
+const { start, end } = competition;
   const startISO = start.toISOString();
   const endISO = end.toISOString();
 

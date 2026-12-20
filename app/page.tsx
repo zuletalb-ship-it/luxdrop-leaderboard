@@ -4,6 +4,7 @@
 import { motion } from "framer-motion";
 import { Crown, Trophy, Timer, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
+import { getShuffleCompetition } from "./shuffle-competition";
 
 type Leaderboard = "shuffle" | "luxdrop";
 
@@ -42,13 +43,14 @@ const [historyError, setHistoryError] = useState(false);
   const [error, setError] = useState("");
 
   const config = CONFIG[active];
+  const latestShuffleEnd = history[0]?.competition_end ?? null;
 
   useEffect(() => {
     function updateCountdown() {
       
 if (active === "shuffle") {
   const now = new Date();
-  const end = new Date("2026-12-20T00:00:00-08:00");
+  const { end } = getShuffleCompetition(latestShuffleEnd);
 
   const difference = Math.max(0, end.getTime() - now.getTime());
 
@@ -96,7 +98,7 @@ if (active === "shuffle") {
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
-  }, [active]);
+}, [active, latestShuffleEnd]);
 
   useEffect(() => {
     let cancelled = false;
