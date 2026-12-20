@@ -46,35 +46,9 @@ export default function Home() {
       
 if (active === "shuffle") {
   const now = new Date();
+  const end = new Date("2026-12-20T00:00:00-08:00");
 
-  // Shuffle resets at midnight UTC on the 19th.
-  let end = new Date(
-    Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth(),
-      19,
-      0,
-      0,
-      0
-    )
-  );
-
-  // If this month's 19th has passed,
-  // count down to next month's 19th.
-  if (now >= end) {
-    end = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth() + 1,
-        19,
-        0,
-        0,
-        0
-      )
-    );
-  }
-
-  const difference = end.getTime() - now.getTime();
+  const difference = Math.max(0, end.getTime() - now.getTime());
 
   const days = Math.floor(difference / 86400000);
   const hours = Math.floor((difference / 3600000) % 24);

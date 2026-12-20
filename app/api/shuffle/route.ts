@@ -44,25 +44,8 @@ const CACHE_SECONDS = 180;
 const RETRY_SECONDS = 180;
 
 function getCompetition() {
-  const now = new Date();
-
-  // Shuffle resets on the 19th at 00:00 UTC.
-  const start = new Date(
-    Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth() -
-        (now.getUTCDate() < 19 ? 1 : 0),
-      19
-    )
-  );
-
-  const end = new Date(
-    Date.UTC(
-      start.getUTCFullYear(),
-      start.getUTCMonth() + 1,
-      19
-    )
-  );
+  const start = new Date("2026-11-19T00:00:00Z");
+  const end = new Date("2026-12-20T00:00:00-08:00");
 
   return { start, end };
 }
