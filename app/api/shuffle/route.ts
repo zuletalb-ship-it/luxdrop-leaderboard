@@ -162,7 +162,7 @@ if (claimed.length === 0) {
       "endTime",
       Math.floor(end.getTime() / 1000).toString()
     );
-
+const canFinalize = Date.now() >= end.getTime() + 5 * 60 * 1000;
     const response = await fetch(url.toString(), {
       cache: "no-store",
     });
@@ -206,7 +206,31 @@ if (claimed.length === 0) {
         updated_at = NOW()
       WHERE id = ${CACHE_ID}
     `;
+if (canFinalize && players.length >= 5) {
+  const prizes = [1500, 1000, 500, 300, 200];
 
+  const winners = players.slice(0, 5).map((player, index) => ({
+    ...player,
+    rank: index + 1,
+    prize: prizes[index],
+  }));
+
+  await sql`
+    INSERT INTO shuffle_leaderboard_history (
+      competition_start,
+      competition_end,
+      players,
+      prize_pool
+    )
+    VALUES (
+      ${startISO},
+      ${endISO},
+      ${JSON.stringify(winners)}::jsonb,
+      3500
+    )
+    ON CONFLICT (competition_start) DO NOTHING
+  `;
+}
     return NextResponse.json(players);
   } catch (error) {
     console.error("Shuffle cache error:", error);

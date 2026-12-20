@@ -35,6 +35,8 @@ shuffle: {
 export default function Home() {
   const [active, setActive] = useState<Leaderboard>("shuffle");
   const [players, setPlayers] = useState<Player[]>([]);
+  const [history, setHistory] = useState<any[]>([]);
+const [historyError, setHistoryError] = useState(false);
   const [timeLeft, setTimeLeft] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -160,9 +162,37 @@ if (active === "shuffle") {
       clearInterval(interval);
     };
   }, [config.api]);
+useEffect(() => {
+  if (active !== "shuffle") return;
 
+  async function fetchHistory() {
+    try {
+      const response = await fetch("/api/shuffle/history", {
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error("History request failed");
+      }
+
+      const data = await response.json();
+      setHistory(data.history || []);
+      setHistoryError(false);
+    } catch (error) {
+      console.error("Failed to load Shuffle history", error);
+      setHistoryError(true);
+    }
+  }
+
+  fetchHistory();
+
+  const interval = setInterval(fetchHistory, 180000);
+  return () => clearInterval(interval);
+}, [active]);
   const podium = [players[1], players[0], players[2]].filter(Boolean);
-  const rest = players.slice(3);
+  const rest = active === "shuffle"
+  ? players.slice(3, 30)
+  : players.slice(3);
 
   function prizeFor(rank: number) {
     return config.prizes[rank - 1] ?? "TBD";
@@ -343,7 +373,76 @@ if (active === "shuffle") {
             </div>
           </>
         )}
+{active === "shuffle" && (
+  <section className="mb-10">
+    <h2 className="text-3xl font-black tracking-wide flex items-center gap-3 mb-6">
+      <Trophy className="text-sky-400" size={30} />
+      PREVIOUS WINNERS
+    </h2>
 
+    {historyError ? (
+      <p className="text-zinc-400">
+        Unable to load previous winners.
+      </p>
+    ) : history.length === 0 ? (
+      <div className="rounded-3xl border border-sky-500/30 bg-black/60 p-8 text-center">
+        <Trophy className="mx-auto mb-4 text-sky-400" size={40} />
+        <p className="text-xl font-bold">
+          No completed competitions yet
+        </p>
+      </div>
+    ) : (
+      <div className="space-y-6">
+        {history.map((competition) => (
+          <div
+            key={competition.competition_start}
+            className="rounded-3xl border border-sky-500/40 bg-black/60 overflow-hidden"
+          >
+            <div className="p-6 border-b border-zinc-800">
+              <h3 className="text-xl font-black">
+                Competition ending{" "}
+                {new Date(competition.competition_end).toLocaleDateString(
+                  "en-US",
+                  {
+                    timeZone: "America/Los_Angeles",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  }
+                )}
+              </h3>
+
+              <p className="text-sky-400 mt-1">
+                ${Number(competition.prize_pool).toLocaleString()} Prize Pool
+              </p>
+            </div>
+
+            {competition.players.map((player: any) => (
+              <div
+                key={player.rank}
+                className="flex justify-between items-center gap-4 p-5 border-t border-zinc-800"
+              >
+                <div>
+                  <p className="font-black text-lg">
+                    #{player.rank} {player.username}
+                  </p>
+
+                  <p className="text-zinc-400 text-sm">
+                    ${Number(player.wagered).toLocaleString()} wagered
+                  </p>
+                </div>
+
+                <span className="text-sky-400 font-black text-xl">
+                  ${Number(player.prize).toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    )}
+  </section>
+)}
         <footer className="rounded-3xl border border-sky-500/30 bg-black/60 p-6 text-center text-zinc-300">
           18+ only. Please gamble responsibly.
         </footer>
