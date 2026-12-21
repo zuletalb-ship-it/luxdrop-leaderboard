@@ -227,7 +227,7 @@ const canFinalize = Date.now() >= end.getTime() + 5 * 60 * 1000;
       WHERE id = ${CACHE_ID}
     `;
 if (canFinalize && players.length >= 5) {
-  const prizes = [1500, 1000, 500, 300, 200];
+  const prizes = [2000, 1500, 750, 500, 250];
 
   const winners = players.slice(0, 5).map((player, index) => ({
     ...player,
@@ -246,7 +246,7 @@ if (canFinalize && players.length >= 5) {
       ${startISO},
       ${endISO},
       ${JSON.stringify(winners)}::jsonb,
-      3500
+5000
     )
     ON CONFLICT (competition_start) DO NOTHING
   `;

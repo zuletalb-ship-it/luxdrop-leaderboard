@@ -20,8 +20,8 @@ const CONFIG = {
   
 shuffle: {
   name: "SHUFFLE",
-  prizePool: "$3500",
-  prizes: ["$1500", "$1000", "$500", "$300", "$200"],
+  prizePool: "$5,000",
+prizes: ["$2,000", "$1,500", "$750", "$500", "$250"],
   api: "/api/shuffle",
 },
 
